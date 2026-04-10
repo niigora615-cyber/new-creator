@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CONTROL CENTER ULTRA</title>
+<style>
+  :root{
+    --bg:#060914; --bg2:#09111f; --panel:rgba(12,18,34,.88); --panel2:rgba(10,14,26,.96);
+    --line:rgba(120,170,255,.18); --text:#eaf2ff; --muted:#91a7c8; --accent:#5bb8ff;
+    --accent2:#8b7bff; --good:#4fe3a5; --warn:#ffcc66; --danger:#ff6478; --glow:0 0 28px rgba(91,184,255,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:
+    radial-gradient(circle at 20% 10%, rgba(91,184,255,.14), transparent 25%),
+    radial-gradient(circle at 80% 20%, rgba(139,123,255,.13), transparent 22%),
+    linear-gradient(180deg,var(--bg),var(--bg2) 52%,#04060b);overflow-x:hidden}
+  .scanline{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(255,255,255,.02) 50%,transparent);background-size:100% 4px;opacity:.22;mix-blend-mode:screen}
+  .wrap{min-height:100vh;padding:14px;display:grid;grid-template-columns:1.8fr 1fr;gap:14px}
+  .topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,rgba(15,20,36,.92),rgba(8,12,22,.82));box-shadow:0 18px 60px rgba(0,0,0,.45);backdrop-filter:blur(18px);position:sticky;top:10px;z-index:20}
+  .brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:15px;background:conic-gradient(from 180deg,var(--accent),var(--accent2),var(--good),var(--accent));position:relative;box-shadow:var(--glow)}.logo:before{content:"";position:absolute;inset:10px;border-radius:11px;background:#05101b;border:1px solid rgba(255,255,255,.08)}
+  .title{font-weight:800;letter-spacing:.4px}.subtitle{color:var(--muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-size:13px}.chip strong{color:var(--text)}
+  .panel{border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,var(--panel),rgba(9,12,22,.88));box-shadow:0 20px 60px rgba(0,0,0,.45);backdrop-filter:blur(16px);overflow:hidden;position:relative}
+  .panel .head{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel .head .h{font-size:16px;font-weight:800}.panel .head .s{font-size:12px;color:var(--muted)}
+  .cams{padding:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .cam{height:180px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.08);position:relative;background:linear-gradient(135deg,rgba(17,25,43,.95),rgba(7,11,20,.96));cursor:pointer;box-shadow:inset 0 0 40px rgba(0,0,0,.2)}
+  .cam video,.cam canvas,.cam .fake{width:100%;height:100%;object-fit:cover;display:block}
+  .cam .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,7,12,.05),rgba(4,7,12,.52));pointer-events:none}
+  .cam .tag{position:absolute;left:10px;top:10px;padding:6px 8px;border-radius:999px;background:rgba(4,8,16,.62);border:1px solid rgba(255,255,255,.08);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .cam .meta{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#dfe9ff}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--good);box-shadow:0 0 10px var(--good)}
+  .bar{flex:1;height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-left:10px}
+  .bar>span{display:block;height:100%;width:50%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--good))}
+  .main{display:grid;grid-template-columns:1fr;gap:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1.15fr .95fr;gap:14px}
+  .controls{padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-height:360px;overflow:auto}
+  .btn{border:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));color:var(--text);border-radius:16px;padding:12px 10px;cursor:pointer;font-weight:700;min-height:64px;text-align:left;transition:.15s ease;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+  .btn:hover{transform:translateY(-1px);border-color:rgba(91,184,255,.34)}
+  .btn small{display:block;color:var(--muted);font-weight:500;margin-top:4px}
+  .btn.primary{background:linear-gradient(180deg,rgba(91,184,255,.24),rgba(91,184,255,.08))}.btn.good{background:linear-gradient(180deg,rgba(79,227,165,.22),rgba(79,227,165,.06))}.btn.warn{background:linear-gradient(180deg,rgba(255,204,102,.22),rgba(255,204,102,.05))}.btn.danger{background:linear-gradient(180deg,rgba(255,100,120,.26),rgba(255,100,120,.08))}.btn.active{outline:2px solid rgba(79,227,165,.65)}
+  .bigrow{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:10px;padding:0 12px 12px}
+  .big{min-height:82px;font-size:18px;text-align:center;display:grid;place-items:center}
+  .count{padding:12px 14px;text-align:center;font-size:34px;font-weight:900;letter-spacing:.08em}
+  .log{height:170px;padding:12px 14px;overflow:auto;background:rgba(0,0,0,.24);border-top:1px solid rgba(255,255,255,.06);font-size:12px;line-height:1.55}
+  .log .ai{color:#f3c46f}.log .ok{color:#a7ffd8}.log .bad{color:#ff9ca8}.log .sys{color:#b6ccff}
+  .statusgrid{padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .meter{padding:12px 12px 10px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+  .meter .n{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px;font-weight:700}.meter .v{font-variant-numeric:tabular-nums;color:#dfe8ff}
+  .track{height:11px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.05)}.track>span{display:block;height:100%;width:50%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .subgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .canvaswrap{padding:12px}
+  canvas{display:block;width:100%;height:100%}
+  .chartbox{height:170px}
+  .radarbox{height:320px;position:relative}
+  .mapbox{height:320px;position:relative}
+  .legend{position:absolute;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:2}.pill{padding:7px 10px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);font-size:12px;color:#dfe8ff}
+  .mini{font-size:12px;color:var(--muted)}
+  .tabs{display:flex;gap:8px;padding:12px 12px 0;flex-wrap:wrap}.tab{padding:10px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer}.tab.active{color:var(--text);background:rgba(91,184,255,.12);border-color:rgba(91,184,255,.35)}
+  .fullcam{position:fixed;inset:0;background:rgba(2,5,10,.92);display:none;align-items:center;justify-content:center;padding:20px;z-index:99}
+  .fullcam.show{display:flex}.fullcam .box{width:min(1200px,100%);height:min(84vh,800px);border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#000;box-shadow:0 30px 120px rgba(0,0,0,.6);position:relative}
+  .fullcam video,.fullcam canvas{width:100%;height:100%;object-fit:cover}
+  .fullcam .hud{position:absolute;left:18px;top:18px;right:18px;display:flex;justify-content:space-between;gap:10px;z-index:2}.fullcam .close{padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.4);color:#fff;cursor:pointer}
+  .alarm{animation:alarmPulse .75s infinite alternate}.shake{animation:shake .18s infinite alternate}
+  @keyframes alarmPulse{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(-12deg) brightness(1.18)}}
+  @keyframes shake{from{transform:translate(0,0)}to{transform:translate(1px,-1px)}}
+  .overlay{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at center, transparent, rgba(255,0,40,.12) 70%, rgba(255,0,40,.22));opacity:0;transition:opacity .2s ease;z-index:90}
+  body.alarmed .overlay{opacity:1}
+  body.alarmed .topbar, body.alarmed .panel{border-color:rgba(255,100,120,.45)}
+  body.alarmed .btn:not(.danger){opacity:.8}
+  @media (max-width:1200px){.wrap{grid-template-columns:1fr}.cams{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:760px){.cams{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.grid3,.bigrow,.statusgrid{grid-template-columns:1fr}.topbar{flex-direction:column;align-items:flex-start}.chips{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="overlay"></div>
+<div class="fullcam" id="fullcam"><div class="box"><div class="hud"><div class="chip"><strong id="fullName">CAM</strong></div><button class="close" id="closeFull">Закрыть</button></div><video id="fullVideo" autoplay muted playsinline style="display:none"></video><canvas id="fullCanvas"></canvas></div></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <div class="title">CONTROL CENTER ULTRA</div>
+        <div class="subtitle">Симулятор наблюдения, тревоги, радара и командного пульта</div>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip">Время: <strong id="clock">--:--:--</strong></div>
+      <div class="chip">Статус: <strong id="sysState">ONLINE</strong></div>
+      <div class="chip">Камера: <strong id="camState">READY</strong></div>
+      <div class="chip">ИИ: <strong id="aiState">IDLE</strong></div>
+    </div>
+  </header>
+
+  <section class="panel main">
+    <div class="head">
+      <div><div class="h">Система камер</div><div class="s">Одна живая камера, остальные — виртуальные каналы с шумом и статусом</div></div>
+      <div class="chip">12–20 каналов</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="all">Все</button>
+      <button class="tab" data-tab="live">Живые</button>
+      <button class="tab" data-tab="thermal">Тепловизор</button>
+      <button class="tab" data-tab="night">Ночь</button>
+      <button class="tab" data-tab="signal">Сигнал</button>
+    </div>
+    <div class="cams" id="cams"></div>
+
+    <div class="subgrid" style="padding:12px;">
+      <div class="panel" style="margin:0;">
+        <div class="head"><div><div class="h">Радар</div><div class="s">Движущиеся объекты, пульс сканирования и отметки</div></div><div class="chip">ACTIVE</div></div>
+        <div class="canvaswrap radarbox"><div class="legend"><span class="pill">SCAN</span><span class="pill">TARGETS</span><span class="pill">LOCK</span></div><canvas id="radar"></canvas></div>
+      </div>
+      <div class="panel" style="margin:0;">
+        <div class="head"><div><div class="h">Карта мира / трекинг</div><div class="s">Мета-отображение траектории и соединений</div></div><div class="chip">GLOBAL</div></div>
+        <div class="canvaswrap mapbox"><div class="legend"><span class="pill">UPLINK</span><span class="pill">TRACK</span><span class="pill">SYNC</span></div><canvas id="map"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid2" style="padding:0 12px 12px;">
+      <div class="panel" style="margin:0;">
+        <div class="head"><div><div class="h">Живые графики</div><div class="s">Нагрузка, сигнал, температура</div></div><div class="chip">LIVE DATA</div></div>
+        <div class="canvaswrap chartbox"><canvas id="charts"></canvas></div>
+      </div>
+      <div class="panel" style="margin:0;">
+        <div class="head"><div><div class="h">Статус систем</div><div class="s">Основные уровни и готовность</div></div><div class="chip">OK</div></div>
+        <div class="statusgrid" id="statusgrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="head"><div><div class="h">Пульт управления</div><div class="s">Кнопки, режимы, аварийные действия и журнал</div></div><div class="chip">MASTER CONSOLE</div></div>
+    <div class="bigrow">
+      <button class="btn big danger" id="launchBtn">🚀 ЗАПУСК<small>Обратный отсчёт 10 → 0</small></button>
+      <button class="btn big warn" id="cancelBtn">↩ ОТМЕНА<small>Сбросить запуск</small></button>
+      <button class="btn big danger" id="alarmBtn">⚠ ТРЕВОГА<small>Аварийный режим</small></button>
+    </div>
+    <div class="count" id="count">ГОТОВ</div>
+    <div class="tabs" style="padding:0 12px 12px;">
+      <button class="tab active" data-view="power">Питание</button>
+      <button class="tab" data-view="cams">Камеры</button>
+      <button class="tab" data-view="nav">Навигация</button>
+      <button class="tab" data-view="comms">Связь</button>
+      <button class="tab" data-view="rocket">Пуск</button>
+      <button class="tab" data-view="logs">Журнал</button>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="log" id="log"></div>
+  </aside>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const logEl=$('#log'), countEl=$('#count'), sysState=$('#sysState'), camState=$('#camState'), aiState=$('#aiState');
+const camsEl=$('#cams'), controlsEl=$('#controls'), statusGrid=$('#statusgrid');
+const radar=document.getElementById('radar'), rctx=radar.getContext('2d');
+const map=document.getElementById('map'), mctx=map.getContext('2d');
+const charts=document.getElementById('charts'), cctx=charts.getContext('2d');
+const fullcam=$('#fullcam'), fullVideo=$('#fullVideo'), fullCanvas=$('#fullCanvas'), fctx=fullCanvas.getContext('2d');
+const fullName=$('#fullName'), closeFull=$('#closeFull');
+let stream=null, launched=false, launchTimer=null, alarm=false, tabsState={view:'power',tab:'all'};
+let tick=0, metrics={load:32, signal:86, temp:41, fuel:78, pressure:66, link:91, ready:100};
+const levels=['OK','STABLE','NOMINAL','SYNCED','GREEN','LOCKED'];
+const themes=['normal','thermal','night','signal'];
+const camModes=['LIVE','NIGHT','THERMAL','SIGNAL'];
+const notes=['Проверка линии','Канал синхронизирован','Оптика стабилизирована','Трекинг обновлён','Сеть в норме','Фоновые помехи', 'Контроль связи'];
+
+function log(msg,type='sys'){
+  const cls = type==='ai'?'ai':type==='ok'?'ok':type==='bad'?'bad':'sys';
+  const time=new Date();
+  const t=`${String(time.getHours()).padStart(2,'0')}:${String(time.getMinutes()).padStart(2,'0')}:${String(time.getSeconds()).padStart(2,'0')}`;
+  logEl.insertAdjacentHTML('beforeend', `<div class="${cls}">[${t}] ${msg}</div>`);
+  logEl.scrollTop=logEl.scrollHeight;
+}
+
+function updateClock(){const d=new Date();$('#clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`}
+setInterval(updateClock,1000);updateClock();
+
+function resizeCanvas(cv){const r=cv.getBoundingClientRect();cv.width=Math.max(2,Math.floor(r.width*devicePixelRatio));cv.height=Math.max(2,Math.floor(r.height*devicePixelRatio));}
+['radar','map','charts','fullCanvas'].forEach(id=>resizeCanvas(document.getElementById(id)));
+addEventListener('resize',()=>['radar','map','charts','fullCanvas'].forEach(id=>resizeCanvas(document.getElementById(id))));
+
+function buildStatus(){
+  const items=[['Тяга','fuel'],['Сигнал','signal'],['Темп.','temp'],['Давление','pressure'],['Связь','link'],['Готовность','ready']];
+  statusGrid.innerHTML='';
+  items.forEach(([name,key])=>{
+    const v=Math.round(metrics[key]);
+    const el=document.createElement('div'); el.className='meter';
+    el.innerHTML=`<div class="n"><span>${name}</span><span class="v">${v}%</span></div><div class="track"><span style="width:${v}%"></span></div><div class="mini" style="margin-top:8px">${levels[Math.min(levels.length-1,Math.floor(v/20))]}</div>`;
+    statusGrid.appendChild(el);
+  });
+}
+
+function makeControls(){
+  const defs=[
+    ['POWER','Вкл. системы','power'],['POWER','Резерв','reserve'],['CAM','Матрица камер','cams'],['CAM','Шумодав','noise'],
+    ['NAV','Курс','nav'],['NAV','Автопилот','auto'],['COMMS','Связь','comms'],['COMMS','Шифр','cipher'],
+    ['ALERT','Тихий режим','mute'],['ALERT','Сирена','siren'],['MON','Графики','graphs'],['MON','Лог','journal'],
+    ['ROCKET','Топливо','fuel'],['ROCKET','Траектория','trajectory'],['ROCKET','Стартовый блок','launchlock'],['ROCKET','Сброс','reset'],
+    ['SYS','Лампы','lights'],['SYS','Питание камер','camPower'],['SYS','Синхр.','sync'],['SYS','Диагностика','diag'],
+  ];
+  controlsEl.innerHTML='';
+  for(let i=0;i<96;i++){
+    const [grp,desc,key]=defs[i%defs.length];
+    const b=document.createElement('button');
+    b.className='btn '+(grp==='ALERT'?'warn':'');
+    b.innerHTML=`${grp} ${i+1}<small>${desc}</small>`;
+    b.dataset.key=key; b.dataset.grp=grp; b.addEventListener('click',()=>toggleControl(b));
+    controlsEl.appendChild(b);
+  }
+}
+function toggleControl(btn){
+  btn.classList.toggle('active');
+  const key=btn.dataset.key;
+  if(key==='siren'){setAlarm(!alarm); return;}
+  if(key==='power'){metrics.ready=btn.classList.contains('active')?100:50; log(`Питание ${btn.classList.contains('active')?'включено':'снижено'}`,'ok');}
+  else if(key==='noise'){log('Фильтр шума переключён','sys');}
+  else if(key==='auto'){log('Автопилот: режим имитации активирован','sys');}
+  else if(key==='cipher'){log('Связь переведена в защищённый канал','ok'); metrics.link=Math.min(100,metrics.link+4);}
+  else if(key==='graphs'){document.querySelector('.grid2').scrollIntoView({behavior:'smooth',block:'start'});}
+  else if(key==='journal'){log('Окно журнала выделено','sys');}
+  else if(key==='fuel'){metrics.fuel=Math.min(100,metrics.fuel+5); log('Топливная подсистема проверена','ok');}
+  else if(key==='trajectory'){metrics.signal=Math.min(100,metrics.signal+4); log('Траектория обновлена','sys');}
+  else if(key==='launchlock'){log('Стартовый замок проверен','ok');}
+  else if(key==='reset'){if(alarm) setAlarm(false); cancelLaunch(); log('Системный сброс выполнен','ok');}
+  else if(key==='lights'){log('Световые панели изменили режим','sys');}
+  else if(key==='camPower'){log('Питание камер синхронизировано','ok');}
+  else if(key==='sync'){metrics.link=Math.min(100,metrics.link+2); metrics.signal=Math.min(100,metrics.signal+2); log('Синхронизация завершена','ok');}
+  else if(key==='diag'){runDiag();}
+  renderControlText();
+}
+
+function renderControlText(){
+  sysState.textContent = alarm ? 'ALARM' : launched ? 'COUNTDOWN' : 'ONLINE';
+  camState.textContent = stream ? 'LIVE' : 'DEMO';
+  aiState.textContent = alarm ? 'WARN' : launched ? 'ANALYZING' : 'IDLE';
+  document.body.classList.toggle('alarmed', alarm);
+  document.body.classList.toggle('shake', alarm);
+}
+
+function buildCams(){
+  camsEl.innerHTML='';
+  for(let i=0;i<16;i++){
+    const d=document.createElement('div'); d.className='cam'; d.dataset.idx=i;
+    d.innerHTML=`<div class="tag">CAM ${String(i+1).padStart(2,'0')} • ${camModes[i%camModes.length]}</div><div class="ov"></div><div class="meta"><div><span class="dot"></span><span class="camlabel">${camModes[i%camModes.length]} • ${Math.floor(10+Math.random()*50)} FPS</span></div><div>${String((i*3)%24).padStart(2,'0')}:${String((i*7)%60).padStart(2,'0')}<span class="bar"><span style="width:${35+Math.random()*60}%"></span></div></div>`;
+    d.addEventListener('click',()=>openCam(i));
+    camsEl.appendChild(d);
+  }
+}
+
+function fakeCanvasFrame(ctx,w,h,i,t){
+  ctx.clearRect(0,0,w,h);
+  const g=ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,'#09111f');g.addColorStop(1,'#03050b');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=1*dpr;
+  for(let x=0;x<w;x+=36*dpr){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=28*dpr){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  const hue=(t*0.4+i*20)%360;
+  ctx.fillStyle=`hsla(${hue},90%,60%,.18)`; ctx.beginPath(); ctx.arc(w*0.22+Math.sin(t/220+i)*18*dpr,h*0.28+Math.cos(t/310+i)*18*dpr,Math.min(w,h)*0.18,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=`hsla(${(hue+80)%360},90%,60%,.12)`; ctx.fillRect(w*0.55,h*0.16,w*0.26,h*0.18);
+  ctx.strokeStyle='rgba(79,227,165,.65)'; ctx.lineWidth=2*dpr;
+  ctx.beginPath();
+  const base=h*0.72; ctx.moveTo(w*0.08,base);
+  for(let x=0.08;x<0.92;x+=0.08){ctx.lineTo(w*x, base + Math.sin(t/180 + x*10 + i)*14*dpr - (i%5)*2*dpr)}
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.font=`${12*dpr}px Arial`; ctx.fillText(`NOISE ${Math.round(10+Math.abs(Math.sin(t/450+i))*90)}%`, w*0.08, h*0.12);
+  ctx.fillText(`REC ${i+1}`, w*0.08, h*0.88);
+  for(let k=0;k<140;k++){ctx.fillStyle=`rgba(255,255,255,${Math.random()*0.06})`; ctx.fillRect(Math.random()*w,Math.random()*h,1*dpr,1*dpr);}
+}
+
+let dpr=devicePixelRatio||1;
+function drawFakeThumbs(){
+  const now=performance.now();
+  camsEl.querySelectorAll('.cam').forEach((el,i)=>{
+    const vid=el.querySelector('video');
+    if(vid&&vid.srcObject){return;}
+    let c=el.querySelector('canvas'); if(!c){c=document.createElement('canvas'); el.insertBefore(c,el.firstChild);}
+    const r=el.getBoundingClientRect(); c.width=r.width*dpr; c.height=r.height*dpr;
+    fakeCanvasFrame(c.getContext('2d'),c.width,c.height,i,now);
+  });
+}
+
+async function initCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    const cam0=camsEl.firstChild;
+    const v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true; v.srcObject=stream; cam0.innerHTML=''; cam0.appendChild(v);
+    cam0.insertAdjacentHTML('beforeend','<div class="tag">CAM 01 • LIVE</div><div class="ov"></div><div class="meta"><div><span class="dot"></span><span class="camlabel">LIVE • 30 FPS</span></div><div>00:00<span class="bar"><span style="width:84%"></span></div></div>');
+    camState.textContent='LIVE'; log('Живая камера подключена','ok');
+  }catch(e){ log('Камера недоступна, используется симуляция каналов','bad'); }
+}
+
+let opened=null;
+function openCam(i){
+  const el=camsEl.children[i];
+  const title=el.querySelector('.tag').textContent.replace('CAM 01','CAM 01');
+  fullName.textContent=title;
+  fullcam.classList.add('show');
+  const live=el.querySelector('video');
+  if(live&&live.srcObject){ fullVideo.style.display='block'; fullCanvas.style.display='none'; fullVideo.srcObject=live.srcObject; }
+  else { fullVideo.style.display='none'; fullCanvas.style.display='block'; opened=i; }
+  log(`Открыта камера ${i+1} на весь экран`,'sys');
+  try{ fullcam.querySelector('.box').requestFullscreen?.(); }catch(e){}
+}
+closeFull.onclick=()=>{fullcam.classList.remove('show'); document.fullscreenElement?.exitFullscreen?.(); log('Полноэкранный режим закрыт','sys');}
+fullcam.addEventListener('click',e=>{if(e.target===fullcam) closeFull.onclick();});
+
+function updateFullVirtual(){
+  if(!opened||fullCanvas.style.display==='none') return;
+  const w=fullCanvas.width, h=fullCanvas.height, t=performance.now();
+  fakeCanvasFrame(fctx,w,h,opened,t);
+  fctx.strokeStyle='rgba(91,184,255,.6)'; fctx.lineWidth=2*dpr; fctx.strokeRect(12*dpr,12*dpr,w-24*dpr,h-24*dpr);
+}
+
+const radarDots=Array.from({length:7},(_,i)=>({x:0.2+Math.random()*0.6,y:0.2+Math.random()*0.6,vx:(Math.random()-.5)*.002,vy:(Math.random()-.5)*.002,lock:Math.random()>.7}));
+function drawRadar(){
+  const w=radar.width,h=radar.height; rctx.clearRect(0,0,w,h); rctx.fillStyle='#03101a'; rctx.fillRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)*.42; rctx.strokeStyle='rgba(91,184,255,.18)'; rctx.lineWidth=1*dpr;
+  for(let i=1;i<=4;i++){rctx.beginPath();rctx.arc(cx,cy,R*i/4,0,Math.PI*2);rctx.stroke();}
+  for(let a=0;a<Math.PI*2;a+=Math.PI/6){rctx.beginPath();rctx.moveTo(cx,cy);rctx.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);rctx.stroke();}
+  const sweep=(performance.now()/14)%360*Math.PI/180; rctx.beginPath(); rctx.moveTo(cx,cy); rctx.arc(cx,cy,R,sweep-0.55,sweep); rctx.closePath(); rctx.fillStyle='rgba(79,227,165,.18)'; rctx.fill();
+  radarDots.forEach((d,idx)=>{d.x+=d.vx; d.y+=d.vy; if(d.x<.12||d.x>.88)d.vx*=-1; if(d.y<.12||d.y>.88)d.vy*=-1; const x=cx+(d.x-.5)*R*1.5, y=cy+(d.y-.5)*R*1.5; const pulse=(Math.sin(performance.now()/180+idx)+1)/2; rctx.fillStyle=d.lock?'rgba(255,100,120,.95)':'rgba(91,184,255,.95)'; rctx.beginPath(); rctx.arc(x,y,(3+pulse*4)*dpr,0,Math.PI*2); rctx.fill(); rctx.strokeStyle='rgba(255,255,255,.15)'; rctx.stroke(); if(d.lock){rctx.strokeStyle='rgba(255,100,120,.35)'; rctx.beginPath(); rctx.moveTo(cx,cy); rctx.lineTo(x,y); rctx.stroke();}});
+  rctx.fillStyle='rgba(255,255,255,.65)'; rctx.font=`${12*dpr}px Arial`; rctx.fillText('SCANNING...',18*dpr,22*dpr);
+}
+
+const routes=[{a:[.2,.72],b:[.68,.36]},{a:[.72,.36],b:[.86,.52]},{a:[.3,.22],b:[.62,.28]},{a:[.58,.66],b:[.82,.66]}];
+function drawMap(){
+  const w=map.width,h=map.height; mctx.clearRect(0,0,w,h); mctx.fillStyle='#06101b'; mctx.fillRect(0,0,w,h);
+  // grid
+  mctx.strokeStyle='rgba(255,255,255,.06)'; mctx.lineWidth=1*dpr; for(let x=0;x<w;x+=w/10){mctx.beginPath();mctx.moveTo(x,0);mctx.lineTo(x,h);mctx.stroke()} for(let y=0;y<h;y+=h/8){mctx.beginPath();mctx.moveTo(0,y);mctx.lineTo(w,y);mctx.stroke()}
+  // abstract continents
+  mctx.fillStyle='rgba(91,184,255,.14)';
+  const blobs=[[.18,.34,.14,.11],[.30,.63,.18,.13],[.66,.36,.18,.10],[.78,.55,.11,.15],[.49,.52,.24,.13]];
+  blobs.forEach(([x,y,rx,ry])=>{mctx.beginPath();mctx.ellipse(w*x,h*y,w*rx,h*ry,Math.sin((x+y)*10),0,Math.PI*2);mctx.fill();});
+  // routes
+  routes.forEach((r,i)=>{
+    const p=(Math.sin(performance.now()/800+i)+1)/2;
+    const ax=w*r.a[0], ay=h*r.a[1], bx=w*r.b[0], by=h*r.b[1];
+    mctx.strokeStyle='rgba(139,123,255,.45)'; mctx.lineWidth=2*dpr; mctx.beginPath(); mctx.moveTo(ax,ay); mctx.quadraticCurveTo((ax+bx)/2, Math.min(ay,by)-h*.15, bx,by); mctx.stroke();
+    const x=ax+(bx-ax)*p, y=ay+(by-ay)*p - Math.sin(p*Math.PI)*h*.15;
+    mctx.fillStyle='rgba(79,227,165,.95)'; mctx.beginPath(); mctx.arc(x,y,5*dpr,0,Math.PI*2); mctx.fill();
+    mctx.strokeStyle='rgba(79,227,165,.4)'; mctx.beginPath(); mctx.arc(x,y,12*dpr,0,Math.PI*2); mctx.stroke();
+  });
+  mctx.fillStyle='rgba(255,255,255,.7)'; mctx.font=`${12*dpr}px Arial`; mctx.fillText('WORLD TRACKING',18*dpr,22*dpr);
+}
+
+const chartData={load:Array.from({length:70},()=>20+Math.random()*45),signal:Array.from({length:70},()=>70+Math.random()*20),temp:Array.from({length:70},()=>35+Math.random()*8)};
+function drawCharts(){
+  const w=charts.width,h=charts.height; cctx.clearRect(0,0,w,h); cctx.fillStyle='#050b13'; cctx.fillRect(0,0,w,h);
+  // axes
+  cctx.strokeStyle='rgba(255,255,255,.06)'; for(let i=0;i<=4;i++){const y=h*(i/4); cctx.beginPath(); cctx.moveTo(0,y); cctx.lineTo(w,y); cctx.stroke();}
+  const drawLine=(arr,color,offset)=>{
+    cctx.strokeStyle=color; cctx.lineWidth=2*dpr; cctx.beginPath();
+    arr.forEach((v,i)=>{const x=i/(arr.length-1)*w,y=h-(v/100)*h; if(i===0)cctx.moveTo(x,y); else cctx.lineTo(x,y)}); cctx.stroke();
+    cctx.fillStyle=color; cctx.fillText(offset,10*dpr,18*dpr*(offset==='LOAD'?1:offset==='SIGNAL'?2:3));
+  };
+  drawLine(chartData.load,'rgba(91,184,255,.95)','LOAD');
+  drawLine(chartData.signal,'rgba(79,227,165,.95)','SIGNAL');
+  drawLine(chartData.temp,'rgba(255,204,102,.95)','TEMP');
+  cctx.fillStyle='rgba(255,255,255,.55)'; cctx.font=`${12*dpr}px Arial`; cctx.fillText('live telemetry',w-110*dpr,18*dpr);
+}
+
+function updateMetrics(){
+  if(!launched){
+    metrics.load += Math.sin(tick/55)*0.4; metrics.signal += Math.cos(tick/67)*0.25; metrics.temp += Math.sin(tick/80)*0.18; metrics.fuel += Math.cos(tick/120)*0.08; metrics.pressure += Math.sin(tick/91)*0.1; metrics.link += Math.cos(tick/70)*0.12; metrics.ready += Math.sin(tick/140)*0.05;
+  } else {
+    metrics.load = Math.min(100, metrics.load + 0.3);
+    metrics.signal = Math.min(100, metrics.signal + 0.15);
+    metrics.temp = Math.min(100, metrics.temp + 0.1);
+    metrics.link = Math.max(35, metrics.link - 0.06);
+  }
+  metrics.load=Math.max(0,Math.min(100,metrics.load)); metrics.signal=Math.max(0,Math.min(100,metrics.signal)); metrics.temp=Math.max(0,Math.min(100,metrics.temp)); metrics.fuel=Math.max(0,Math.min(100,metrics.fuel)); metrics.pressure=Math.max(0,Math.min(100,metrics.pressure)); metrics.link=Math.max(0,Math.min(100,metrics.link)); metrics.ready=Math.max(0,Math.min(100,metrics.ready));
+  chartData.load.push(metrics.load); chartData.load.shift(); chartData.signal.push(metrics.signal); chartData.signal.shift(); chartData.temp.push(metrics.temp); chartData.temp.shift();
+  buildStatus();
+}
+
+function speak(text, rate=1){
+  if(!('speechSynthesis' in window)) return;
+  const u=new SpeechSynthesisUtterance(text); u.lang='ru-RU'; u.rate=rate; u.pitch=.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function startSiren(){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext; if(!AudioCtx) return null; const ac=new AudioCtx();
+  const gain=ac.createGain(); gain.gain.value=0.02; gain.connect(ac.destination);
+  const o1=ac.createOscillator(), o2=ac.createOscillator(); o1.type='sawtooth'; o2.type='square'; o1.frequency.value=540; o2.frequency.value=660; o1.connect(gain); o2.connect(gain); o1.start(); o2.start();
+  let up=true, id=setInterval(()=>{const f=up?880:480; o1.frequency.setTargetAtTime(f,ac.currentTime,.03); o2.frequency.setTargetAtTime(f*1.14,ac.currentTime,.03); up=!up;},240);
+  return ()=>{clearInterval(id); try{o1.stop();o2.stop();ac.close();}catch(e){}}
+}
+let stopSirenFn=null;
+
+function setAlarm(on){
+  alarm=on; renderControlText();
+  if(alarm){
+    document.body.classList.add('alarmed');
+    countEl.textContent='ТРЕВОГА';
+    log('AI: Обнаружена нестабильность в системе. Рекомендую сбросить тревогу.','ai');
+    if(!stopSirenFn) stopSirenFn=startSiren();
+    speak('Внимание. Аварийный режим активирован.',0.95);
+    metrics.signal=Math.max(35,metrics.signal-8); metrics.link=Math.max(40,metrics.link-10);
+    $$('.btn').forEach(b=>{if(!b.classList.contains('danger')) b.style.pointerEvents='none';});
+  } else {
+    document.body.classList.remove('alarmed');
+    countEl.textContent=launched?'ОТСЧЁТ':'ГОТОВ';
+    if(stopSirenFn){stopSirenFn(); stopSirenFn=null;}
+    $$('.btn').forEach(b=>b.style.pointerEvents='auto');
+    log('Тревога снята. Система вернулась в нормальный режим.','ok');
+  }
+}
+
+function runDiag(){
+  const items=['Проверка синхронизации','Проверка питания','Проверка связи','Проверка камер','Проверка телеметрии'];
+  items.forEach((t,i)=>setTimeout(()=>log(`DIAG: ${t} — OK`,'ok'), i*180));
+}
+
+function cancelLaunch(){
+  if(launchTimer){clearInterval(launchTimer); launchTimer=null;}
+  launched=false; countEl.textContent='ОТМЕНА';
+  document.body.classList.remove('alarmPulse');
+  log('Запуск отменён и состояние восстановлено','ok');
+  speak('Отмена выполнена.',1);
+  renderControlText();
+}
+
+function startLaunch(){
+  if(launched) return;
+  if(alarm) setAlarm(false);
+  launched=true; let c=10; countEl.textContent=c; document.body.classList.add('alarmPulse');
+  log('Запуск инициирован','sys'); speak('Обратный отсчёт начат. Десять.',1);
+  launchTimer=setInterval(()=>{
+    c--; countEl.textContent=c;
+    metrics.load = Math.min(100, metrics.load + 2.5); metrics.temp = Math.min(100, metrics.temp + 1.2); metrics.signal = Math.min(100, metrics.signal + 0.8);
+    if(c>0){
+      log(`Обратный отсчёт: ${c}`,'sys');
+      speak(String(c),1);
+      if(c<=3) {log('AI: Критическая фаза приближается.','ai');}
+    }
+    if(c<=0){
+      clearInterval(launchTimer); launchTimer=null; launched=false; countEl.textContent='СТАРТ';
+      log('Стартовая последовательность завершена','ok'); speak('Ноль. Старт.',1.0); document.body.classList.remove('alarmPulse');
+    }
+  },1000);
+  renderControlText();
+}
+
+function randomAI(){
+  const msgs=['AI: Сеть стабилизирована','AI: Фоновые помехи подавлены','AI: Данные телеметрии обновлены','AI: Объект в зоне радара','AI: Трек подтверждён','AI: Внешняя линия связи устойчива'];
+  if(!alarm && !launched && Math.random()<0.045) log(msgs[Math.floor(Math.random()*msgs.length)],'ai');
+}
+
+function tickLoop(){
+  tick++;
+  drawRadar(); drawMap(); drawCharts(); updateMetrics(); updateFullVirtual(); drawFakeThumbs(); randomAI();
+  if(launched) countEl.classList.add('shake'); else countEl.classList.remove('shake');
+  if(alarm) countEl.classList.add('alarm'); else countEl.classList.remove('alarm');
+  requestAnimationFrame(()=>{});
+  setTimeout(tickLoop, 42);
+}
+
+// tabs behavior
+$$('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+  if(tab.dataset.tab){
+    $$('.tab[data-tab]').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); tabsState.tab=tab.dataset.tab; log(`Просмотр камер: ${tab.dataset.tab}`,'sys');
+    camsEl.querySelectorAll('.cam').forEach((el,idx)=>{
+      const mode=tab.dataset.tab==='all' ? true : el.textContent.includes(tab.dataset.tab.toUpperCase()) || (tab.dataset.tab==='signal' && idx%4===3) || (tab.dataset.tab==='live' && idx===0) || (tab.dataset.tab==='thermal' && idx%4===2) || (tab.dataset.tab==='night' && idx%4===1);
+      el.style.display=mode?'block':'none';
+    });
+  } else if(tab.dataset.view){
+    $$('.tab[data-view]').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); tabsState.view=tab.dataset.view; log(`Открыт раздел: ${tab.dataset.view}`,'sys');
+  }
+}));
+
+$('#launchBtn').addEventListener('click', startLaunch);
+$('#cancelBtn').addEventListener('click', cancelLaunch);
+$('#alarmBtn').addEventListener('click',()=>setAlarm(!alarm));
+
+// camera + controls + visual systems
+buildCams(); buildControls(); buildStatus();
+setInterval(()=>{
+  document.querySelectorAll('.cam .meta .bar>span').forEach((s,i)=>s.style.width=`${35 + (Math.sin(performance.now()/700 + i)*20 + 20)}%`);
+},400);
+
+initCamera();
+log('Система запущена','ok');
+log('AI: Диагностика визуального центра завершена','ai');
+renderControlText();
+function buildControls(){
+  makeControls();
+}
+// matching widths
+setTimeout(()=>{['radar','map','charts','fullCanvas'].forEach(id=>resizeCanvas(document.getElementById(id)));},60);
+requestAnimationFrame(function raf(){drawRadar();drawMap();drawCharts();updateFullVirtual(); requestAnimationFrame(raf);});
+setInterval(()=>{updateMetrics();randomAI();},900);
+</script>
+</body>
+</html>
